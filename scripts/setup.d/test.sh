@@ -169,6 +169,29 @@ out=$(run --os fedora --only validate)
 check "validate: include của GEMINI.md bị thiếu"      has "$out" "include tới file không có: missing-rules.md"
 cp "$TMP/gemini.md" "$G/GEMINI.md"
 rm -rf "$G/config/plugins/claude-style" "$G/config/plugins/off-style" "$G/config/config.json"
+# Lệch với claude-harness: repo git thật trong ~/.claude giả (bỏ git giả của test trong đoạn này)
+C="$H/.claude"; RG="$(command -v git)"; ln -sf "$RG" "$B/git"
+cg() { "$RG" -C "$C" -c user.name=t -c user.email=t@t "$@" >/dev/null 2>&1; }
+rm -rf "$C"; mkdir -p "$C"; cg init -q; echo a > "$C/CLAUDE.md"; cg add -A; cg commit -qm base
+base=$("$RG" -C "$C" rev-parse --short HEAD)
+echo "CLAUDE_HARNESS_SYNCED=\"$base\"" > "$G/scripts/setup.d/config.local.sh"
+out=$(run --os fedora --only validate)
+check "drift: khớp khi chưa có commit mới"            has "$out" "khớp với claude-harness (đã port tới $base)"
+echo x > "$C/README.md"; cg add -A; cg commit -qm "docs only"
+out=$(run --os fedora --only validate)
+check "drift: bỏ qua commit không đụng file theo dõi" has "$out" "khớp với claude-harness"
+echo b >> "$C/CLAUDE.md"; cg add -A; cg commit -qm "Add a rule"
+mkdir -p "$C/scripts"; echo s > "$C/scripts/notify.sh"; cg add -A; cg commit -qm "Tweak notify"
+out=$(run --os fedora --only validate)
+check "drift: cảnh báo commit mới"                    has "$out" "claude-harness có 2 commit mới chưa port sang"
+check "drift: liệt kê commit"                         has "$out" "Add a rule"
+check "drift: không liệt kê commit ngoài danh sách"   hasnt "$out" "docs only"
+echo 'CLAUDE_HARNESS_SYNCED="deadbee"' > "$G/scripts/setup.d/config.local.sh"
+out=$(run --os fedora --only validate)
+check "drift: commit không có thì cảnh báo"           has "$out" "không thấy commit deadbee"
+rm -rf "$C/.git"; out=$(run --os fedora --only validate)
+check "drift: ~/.claude không phải repo thì bỏ qua"   has "$out" "không phải repo git: bỏ qua"
+rm -f "$G/scripts/setup.d/config.local.sh"; rm -rf "$C"; stub git
 out=$(run --os fedora --only nosuch); rc=$?
 check "--only module không tồn tại thì lỗi"           [ "$rc" -ne 0 ]
 

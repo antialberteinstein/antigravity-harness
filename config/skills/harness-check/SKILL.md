@@ -35,6 +35,7 @@ Kết quả của các lệnh trên là sự thật duy nhất; không tự suy 
 
 - Lệch cấu hình: chạy `bash ~/.gemini/scripts/setup.sh` (hoặc `--only <module>`) và `agy-sync`, không sửa tay `~/.gemini/antigravity-cli/settings.json` hay `~/.gemini/config/config.json`.
 - Muốn đổi cấu hình lâu dài: sửa file trong repo (`agy-settings.json`, `config/hooks.json`, `scripts/setup.d/config.sh`, `GEMINI.md`), chạy test `bash ~/.gemini/scripts/setup.d/test.sh`, rồi mới áp dụng.
+- Cảnh báo "claude-harness có N commit mới chưa port sang": xem từng commit (`git -C ~/.claude show <commit>`), port phần có bản tương ứng ở harness này (CLAUDE.md → GEMINI.md, settings.json → agy-settings.json, notify.sh, statusline.sh…), bỏ phần chỉ Claude Code có, rồi đổi `CLAUDE_HARNESS_SYNCED` trong `scripts/setup.d/config.sh` thành commit mới nhất đã port.
 - Không xoá file: thứ cần bỏ thì chuyển vào `~/.gemini/backups/` và báo đã chuyển gì.
 - Tắt plugin bằng `agy plugin disable <tên>`, không xoá thư mục plugin.
 

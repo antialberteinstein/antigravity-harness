@@ -22,6 +22,7 @@ Supported: macOS and Fedora.
 | Secret guard | A `PreToolUse` hook stops file tools from reading or editing `.env` and `.env.*` in any folder (`.env.example`, `.sample`, `.template` stay readable), in the IDE, app and `agy` |
 | Delete guard | A `PreToolUse` hook on `run_command` blocks recursive deletes: `rm` with `-r`/`-R`/`--recursive` in any flag order or path (`/bin/rm`, `sudo rm`, inside `bash -c`, `xargs`, `find -exec`) and `find -delete`. Single-file `rm` and `git rm -r` still run |
 | Memory | agy has no auto memory, so `GEMINI.md` teaches the same file-based memory as Claude Code: one file per memory in `~/.gemini/memory/` (private, not tracked), indexed by `MEMORY.md`, which `GEMINI.md` includes so every session sees it. `setup.sh` creates the index |
+| Drift check | `setup.sh` (and `/harness-check`) warns when `~/.claude` has claude-harness commits newer than `CLAUDE_HARNESS_SYNCED` in `config.sh` that touch `CLAUDE.md`, `settings.json`, `statusline.sh` or `scripts/`, and lists them. After porting, bump `CLAUDE_HARNESS_SYNCED` |
 | MCP | Context7 for up-to-date library docs, in the shared `mcp_config.json` |
 | Statusline (`agy`) | Lualine-style: Vim or agent mode, git branch, directory, quota used, context bar, model |
 | Notifications | `agy`: built-in bell and desktop notification. IDE and app: a `Stop` hook sends a system notification when the agent finishes |

@@ -36,3 +36,9 @@ command(git push)
 command(gh pr create)
 command(gh pr merge)
 command(gh release create)"
+
+# Đồng bộ với claude-harness (~/.claude). CLAUDE_HARNESS_SYNCED: commit claude-harness đã port sang đây.
+# validate cảnh báo khi ~/.claude có commit mới hơn đụng tới CLAUDE_HARNESS_WATCH (file có bản tương ứng ở
+# harness này). Port xong thì đổi CLAUDE_HARNESS_SYNCED thành commit mới nhất đã port.
+CLAUDE_HARNESS_SYNCED="16c775f"
+CLAUDE_HARNESS_WATCH="CLAUDE.md settings.json statusline.sh scripts"

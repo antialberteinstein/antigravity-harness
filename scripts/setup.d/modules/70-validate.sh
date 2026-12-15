@@ -6,6 +6,7 @@ step_validate() {
   _validate_plugin_hooks
   _validate_duplicate_skills
   _validate_trust
+  _validate_claude_drift
 }
 
 # GEMINI.md: có, không vượt 24 KB (agy cắt bớt phần thừa), các include @[..](..) trỏ tới file có thật
@@ -88,4 +89,22 @@ _validate_trust() {
   else
     ok "trustedWorkspaces không gồm cả thư mục HOME"
   fi
+}
+
+# claude-harness có commit mới chưa port sang đây? Chỉ đọc git của ~/.claude, không fetch.
+_validate_claude_drift() {
+  local dir="${CLAUDE_CONFIG_DIR:-$HOME/.claude}" new n
+  [[ -n "${CLAUDE_HARNESS_SYNCED:-}" ]] || return 0
+  if ! git -C "$dir" rev-parse --git-dir >/dev/null 2>&1; then note "$(tilde "$dir") không phải repo git: bỏ qua kiểm tra lệch với claude-harness"; return 0; fi
+  if ! git -C "$dir" cat-file -e "$CLAUDE_HARNESS_SYNCED^{commit}" 2>/dev/null; then
+    warn "không thấy commit $CLAUDE_HARNESS_SYNCED (CLAUDE_HARNESS_SYNCED) trong $(tilde "$dir"): chạy git -C $(tilde "$dir") fetch, hoặc sửa config.sh"
+    return 0
+  fi
+  # shellcheck disable=SC2086
+  new=$(git -C "$dir" log --oneline "$CLAUDE_HARNESS_SYNCED..HEAD" -- $CLAUDE_HARNESS_WATCH 2>/dev/null)
+  if [[ -z "$new" ]]; then ok "khớp với claude-harness (đã port tới $CLAUDE_HARNESS_SYNCED)"; return 0; fi
+  n=$(wc -l <<<"$new" | tr -d ' ')
+  warn "claude-harness có $n commit mới chưa port sang (sau $CLAUDE_HARNESS_SYNCED):"
+  while IFS= read -r l; do note "$l"; done <<<"$new"
+  note "port thay đổi rồi đổi CLAUDE_HARNESS_SYNCED trong scripts/setup.d/config.sh"
 }
