@@ -53,7 +53,7 @@ rel() { printf 'ID=%s\nID_LIKE="%s"\n' "$1" "$2" > "$TMP/os-release"; }
 # ── Nhận diện OS ─────────────────────────────────────────────────────
 out=$(run --list --os darwin)
 check "--os darwin dùng hồ sơ macOS"                 has "$out" "OS: macOS"
-check "--list liệt kê đủ module theo thứ tự"         has "$out" "Module: deps tools mcp perms link settings validate sync"
+check "--list liệt kê đủ module theo thứ tự"         has "$out" "Module: deps tools mcp perms link memory settings validate sync"
 if [[ "$(uname -s)" == Linux ]]; then
   rel fedora "";            out=$(SETUP_OS_RELEASE="$TMP/os-release" run --list)
   check "nhận Fedora từ os-release"                  has "$out" "OS: Fedora"
@@ -105,13 +105,17 @@ check "link: thêm PATH vào ~/.zshrc"                  grep -qF '# antigravity 
 S="$G/antigravity-cli/settings.json"
 cat > "$S" <<JSON
 { "colorScheme": "dark", "model": "Gemini 3.8 Flash (Medium)", "trustedWorkspaces": ["/private/proj"],
-  "permissions": { "allow": ["command(make test)"], "deny": ["command(rm -rf)", "read_file(.env)"] } }
+  "permissions": { "allow": ["command(make test)"], "ask": ["command(git push)", "command(gh pr merge)"],
+                   "deny": ["command(rm -rf)", "read_file(.env)"] } }
 JSON
 out=$(run --os darwin --only settings)
 check "settings: giữ model và trustedWorkspaces"      jqt '.model == "Gemini 3.8 Flash (Medium)" and .trustedWorkspaces == ["/private/proj"]' "$S"
 check "settings: giá trị harness thắng"               jqt '.colorScheme == "tokyo night" and .statusLine.command == "bash ~/.gemini/statusline.sh"' "$S"
 check "settings: giữ quy tắc allow của người dùng"     jqt '.permissions.allow | .[0] == "command(make test)" and index("mcp(context7/*)") != null and index("command(git status)") != null' "$S"
-check "settings: thêm quy tắc ask của harness"         jqt '.permissions.ask | index("command(git push)")' "$S"
+check "settings: thêm quy tắc ask của harness"         jqt '.permissions.ask | index("command(hf upload)")' "$S"
+check "settings: push, PR, release không còn hỏi"       jqt '[.permissions[][] | select(test("^command\\((git push|gh pr create|gh pr merge|gh release create)\\)$"))] | length == 0' "$S"
+check "settings: vẫn chặn force push"                   jqt '.permissions.deny | index("command(git push --force)")' "$S"
+check "settings: cho đọc ghi ~/.gemini/memory"          jqt ".permissions.allow | index(\"write_file($H/.gemini/memory)\") and index(\"read_file($H/.gemini/memory)\")" "$S"
 check "settings: deny không bị lặp"                    jqt '[.permissions.deny[] | select(. == "command(rm -rf)")] | length == 1' "$S"
 check "settings: thay @HOME@ bằng HOME"                jqt ".permissions.deny | index(\"read_file($H/.ssh)\")" "$S"
 check "settings: không có quy tắc đường dẫn tương đối (sandbox từ chối)" \
@@ -125,6 +129,18 @@ check "settings: JSON hỏng thì báo lỗi"                [ "$rc" -ne 0 ]
 check "settings: JSON hỏng thì không đụng vào"         [ "$(cat "$S")" = '{ broken' ]
 rm -f "$S" "$S".bak-*; out=$(run --os darwin --only settings)
 check "settings: chưa có file thì tạo mới"             jqt '.agentMode == "auto"' "$S"
+
+# ── Bộ nhớ ───────────────────────────────────────────────────────────
+M="$G/memory/MEMORY.md"
+out=$(run --os darwin --only memory -n)
+check "memory: chạy thử không tạo gì"                  [ ! -e "$G/memory" ]
+out=$(run --os darwin --only memory)
+check "memory: tạo MEMORY.md"                          grep -qF '# Memory index' "$M"
+check "memory: GEMINI.md include MEMORY.md"            grep -qF '@[Memory index](memory/MEMORY.md)' "$G/GEMINI.md"
+echo '- [a](a.md) — x' >> "$M"; out=$(run --os darwin --only memory)
+check "memory: không ghi đè mục lục đã có"             grep -qF -- '- [a](a.md) — x' "$M"
+check "memory: không bị git theo dõi"                  git -C "$REPO" check-ignore -q memory/MEMORY.md
+check "GEMINI.md có quy tắc Configuration"             grep -qF '## Configuration' "$G/GEMINI.md"
 
 # ── Validate ─────────────────────────────────────────────────────────
 mkdir -p "$G/config/plugins/claude-style" "$G/config/plugins/off-style"

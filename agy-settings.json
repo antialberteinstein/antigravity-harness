@@ -11,6 +11,8 @@
   "permissions": {
     "allow": [
       "mcp(context7/*)",
+      "read_file(@HOME@/.gemini/memory)",
+      "write_file(@HOME@/.gemini/memory)",
       "command(ls)",
       "command(pwd)",
       "command(which)",
@@ -29,10 +31,6 @@
       "command(python3 --version)"
     ],
     "ask": [
-      "command(git push)",
-      "command(gh pr create)",
-      "command(gh pr merge)",
-      "command(gh release create)",
       "command(hf upload)",
       "command(kaggle competitions submit)",
       "command(kaggle kernels push)",

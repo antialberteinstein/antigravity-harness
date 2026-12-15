@@ -29,5 +29,10 @@ DISABLE_PLUGINS="ecc"
 # Bước trộn settings chỉ cộng thêm quy tắc, nên quy tắc harness từng ghi mà nay bỏ đi phải nêu ở đây.
 #   read_file(.env…): đường dẫn tương đối làm terminal sandbox báo "non-absolute file path"
 #                     và mọi lệnh trong sandbox đều thất bại. .env được chặn bằng hook guard-secrets.
+#   git push, PR, release: claude-harness đã bỏ hỏi (16c775f); force push vẫn bị chặn.
 REMOVE_PERMISSIONS="read_file(.env)
-read_file(.env.local)"
+read_file(.env.local)
+command(git push)
+command(gh pr create)
+command(gh pr merge)
+command(gh release create)"
